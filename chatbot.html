@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat dengan Si El Nino</title>
+    <style>
+        /* --- Reset & Base Styles --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            /* Warna background luar untuk Desktop */
+            background-color: #d9dbd5; 
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Mencegah scroll pada body utama */
+        }
+
+        /* --- Container Utama (Responsive) --- */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background-color: #efe7dd;
+            
+            /* Background Sekolah dengan Overlay Transparan */
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)), 
+                url("latar.png"); /* Pastikan file ini ada */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            
+            /* Default untuk HP (Full Screen) */
+            width: 100%;
+            height: 100vh; 
+            box-shadow: none;
+        }
+
+        /* --- Media Query untuk Tablet & Desktop (Layar Lebar) --- */
+        @media (min-width: 768px) {
+            .app-container {
+                /* Tampilan seperti Jendela Aplikasi di Desktop */
+                width: 100%;
+                max-width: 450px; /* Lebar ideal untuk chat agar enak dibaca */
+                height: 90vh;     /* Tidak full height, memberi kesan floating window */
+                max-height: 800px;
+                border-radius: 18px; /* Sudut melengkung */
+                box-shadow: 0 10px 30px rgba(0,0,0,0.15); /* Bayangan agar terlihat timbul */
+                overflow: hidden; /* Agar radius border memotong konten anak */
+                border: 1px solid #ddd;
+            }
+        }
+
+        /* --- Header Profil --- */
+        .header {
+            background-color: #075e54;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            color: white;
+            z-index: 10;
+            flex-shrink: 0; /* Header tidak boleh mengecil */
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .avatar-container {
+            position: relative;
+            margin-right: 12px;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.3);
+            cursor: pointer;
+        }
+
+        .status-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 10px;
+            height: 10px;
+            background-color: #25D366;
+            border-radius: 50%;
+            border: 1.5px solid #075e54;
+        }
+
+        .profile-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .profile-info p {
+            font-size: 12px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        /* --- Area Chat --- */
+        .chat-area {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            /* Scrollbar halus */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0,0,0,0.2) transparent;
+        }
+        
+        /* Custom Scrollbar Webkit */
+        .chat-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 3px;
+        }
+
+        /* --- Styling Pesan (Bubbles) --- */
+        .message-row {
+            display: flex;
+            align-items: flex-end;
+            margin-bottom: 4px;
+        }
+
+        .message-row.bot {
+            justify-content: flex-start;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .msg-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            margin-right: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .message-bubble {
+            max-width: 80%; /* Sedikit lebih lebar */
+            padding: 8px 12px;
+            border-radius: 8px;
+            position: relative;
+            font-size: 14.5px;
+            line-height: 1.45;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            word-wrap: break-word;
+        }
+
+        .bot .message-bubble {
+            background-color: white;
+            border-top-left-radius: 0;
+            color: #111;
+        }
+
+        .user .message-bubble {
+            background-color: #dcf8c6;
+            border-top-right-radius: 0;
+            color: #111;
+        }
+
+        /* Waktu Pesan */
+        .msg-time {
+            display: block;
+            font-size: 10px;
+            color: #999;
+            text-align: right;
+            margin-top: 4px;
+            margin-bottom: -2px;
+        }
+
+        .user .msg-time {
+            color: #7fac75;
+        }
+
+        /* --- Link & Button Styling --- */
+        .chat-link {
+            color: #039be5;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .chat-link:hover {
+            text-decoration: underline;
+        }
+        
+        .wa-notify-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+            padding: 8px 14px;
+            background-color: #25D366;
+            color: white;
+            text-decoration: none;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+            border: 1px solid #1fa851;
+        }
+        .wa-notify-btn:hover {
+            background-color: #128c7e;
+            transform: translateY(-1px);
+        }
+
+        /* --- Input Area --- */
+        .input-area {
+            background-color: #f0f2f5;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .input-box {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 24px;
+            border: 1px solid white;
+            outline: none;
+            font-size: 15px;
+            background-color: white;
+            margin-right: 8px;
+            transition: box-shadow 0.2s;
+        }
+        
+        .input-box:focus {
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+
+        .send-btn {
+            background-color: #075e54;
+            color: white;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .send-btn:hover {
+            background-color: #128c7e;
+            transform: scale(1.05);
+        }
+        
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            margin-left: 2px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header Profil -->
+        <div class="header">
+            <div class="avatar-container">
+                <!-- GANTI src INI DENGAN GAMBAR EL NINO KAMU -->
+                <img src="sielnino.png" alt="Bot El Nino" class="avatar" id="headerAvatar">
+                <div class="status-dot"></div>
+            </div>
+            <div class="profile-info">
+                <h3>SI El Nino</h3>
+                <p>Online</p>
+            </div>
+        </div>
+
+        <!-- Area Chat -->
+        <div class="chat-area" id="chatArea">
+            <!-- Pesan Pembuka Otomatis -->
+            <div class="message-row bot">
+                <!-- GANTI src INI JUGA -->
+                <img src="sielnino.png" class="msg-avatar">
+                <div class="message-bubble">
+                    Halo! Saya Si EL Nino. 👋<br>
+                    Apa kabar? Semoga Anda sehat selalu.
+                    <span class="msg-time">Sekarang</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <input type="text" class="input-box" id="msgInput" placeholder="Ketik pesan..." onkeypress="handleKeyPress(event)" autocomplete="off">
+            <button class="send-btn" onclick="sendMessage()">
+                <!-- Icon Send SVG -->
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI UTAMA ---
+        const TARGET_LINK = "https://sites.google.com/view/smanegeri9pontianak/halaman-muka/elfsight-background-music-untitled-background-music-script-src";
+        
+        // Ganti dengan Nomor WA Sekolah (Format: Kode Negara + Nomor)
+        const WA_SCHOOL_NUMBER = "6282151902710"; 
+        
+        // URL Avatar
+        const BOT_AVATAR_URL = "sielnino.png"; 
+
+        // -------------------------
+
+        // Update gambar saat load
+        document.getElementById('headerAvatar').src = BOT_AVATAR_URL;
+        document.querySelector('.msg-avatar').src = BOT_AVATAR_URL;
+
+        const chatArea = document.getElementById('chatArea');
+        const msgInput = document.getElementById('msgInput');
+
+        // Fungsi mengirim pesan User
+        function sendMessage() {
+            const text = msgInput.value.trim();
+            if (text === "") return;
+
+            // 1. Tampilkan pesan User
+            appendMessage(text, 'user');
+            msgInput.value = ""; // Clear input
+            msgInput.focus();    // Kembalikan fokus ke input
+
+            // 2. Simulasi Bot mengetik dan membalas
+            setTimeout(() => {
+                botReply(text); // Mengirim teks user ke botReply
+            }, 800); 
+        }
+
+        // Fungsi Bot Membalas dengan Switch-Case
+        function botReply(userText) {
+            let replyText = "";
+            const lowerText = userText.toLowerCase();
+
+            switch (true) {
+                // Case 1: Salam
+                case lowerText.includes('halo') || lowerText.includes('hai') || lowerText.includes('pagi') || lowerText.includes('siang') || lowerText.includes('sore') || lowerText.includes('malam'):
+                    replyText = "Halo! Senang bertemu Anda. Ada yang bisa saya bantu? <br><br>Ketik <b>'buat surat'</b> jika ingin membuat surat.";
+                    break;
+                
+                // Case 2: Perintah membuat surat (Keyword utama) + NOTIFIKASI WA
+                case lowerText.includes('surat') || lowerText.includes('buat') || lowerText.includes('link') || lowerText.includes('form'):
+                    // Siapkan Pesan WA Otomatis
+                    const waMessage = "Halo Admin Sekolah, saya telah mengisi formulir pembuatan surat melalui website. Mohon diproses. Terima kasih.";
+                    const waLink = `https://wa.me/${WA_SCHOOL_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+
+                    replyText = `Untuk membuat surat, silakan akses halaman berikut ini:<br>
+                    <a href="${TARGET_LINK}" target="_blank" class="chat-link">📄 Klik di sini untuk Membuat Surat</a><br><br>
+                    
+                    <strong>Sudah selesai mengisi?</strong><br>
+                    Silakan lapor ke Admin melalui WhatsApp:<br>
+                    <a href="${waLink}" target="_blank" class="wa-notify-btn">📱 Lapor ke WA Sekolah</a><br><br>
+                    
+                    Bingung caranya? Ketik <b>'tutorial'</b> untuk info akun.`;
+                    break;
+
+                // Case 3: Tutorial / Login Info
+                case lowerText.includes('tutorial') || lowerText.includes('cara') || lowerText.includes('login') || lowerText.includes('akun') || lowerText.includes('password') || lowerText.includes('pw') || lowerText.includes('user'):
+                    replyText = `<strong>Panduan Login Pembuatan Surat:</strong><br><br>
+                    1. <strong>Jika Anda Siswa:</strong><br>
+                    User : SISWA<br>
+                    Pw : SISWA<br><br>
+                    2. <strong>Jika Anda Guru:</strong><br>
+                    User : GURU<br>
+                    Pw : GURU<br><br>
+                    3. <strong>Alumni / Mahasiswa / Umum:</strong><br>
+                    User : UMUM<br>
+                    Pw : UMUM<br><br>
+                    <em>Pilih jenis surat yang Anda butuhkan, isi formnya, lalu lapor ke admin via WA.</em>`;
+                    break;
+
+                // Case 4: Identitas
+                case lowerText.includes('siapa') || lowerText.includes('nama'):
+                    replyText = "Saya SI El Nino, asisten virtual Anda untuk urusan administrasi SMAN 9 Pontianak.";
+                    break;
+
+                // Case 5: Terima kasih
+                case lowerText.includes('makasih') || lowerText.includes('terima kasih') || lowerText.includes('thanks'):
+                    replyText = "Sama-sama! Senang bisa membantu. 😊";
+                    break;
+                
+                // Case 6: Kabar
+                case lowerText.includes('kabar') || lowerText.includes('sehat'):
+                    replyText = "Saya hanyalah program komputer, tapi sistem saya berjalan lancar! Semoga Anda juga sehat selalu.";
+                    break;
+
+                // Default: Jika tidak mengerti
+                default:
+                    replyText = "Maaf, saya belum mengerti maksud Anda. <br>Silakan ketik <b>'surat'</b> untuk link pembuatan surat, atau <b>'tutorial'</b> untuk info login.";
+                    break;
+            }
+            
+            appendMessage(replyText, 'bot');
+        }
+
+        // Fungsi Menambahkan Bubble ke Chat
+        function appendMessage(text, sender) {
+            const rowDiv = document.createElement('div');
+            rowDiv.classList.add('message-row', sender);
+
+            let contentHtml = '';
+            // Ambil waktu saat ini
+            const now = new Date();
+            const time = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+
+            if (sender === 'bot') {
+                contentHtml += `<img src="${BOT_AVATAR_URL}" class="msg-avatar">`;
+                contentHtml += `
+                    <div class="message-bubble">
+                        ${text}
+                        <span class="msg-time">${time}</span>
+                    </div>
+                `;
+            } else {
+                contentHtml += `
+                    <div class="message-bubble">
+                        ${text}
+                        <span class="msg-time">${time}</span>
+                    </div>
+                `;
+            }
+
+            rowDiv.innerHTML = contentHtml;
+            chatArea.appendChild(rowDiv);
+            
+            // Auto scroll ke bawah
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Handle tombol Enter
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // Fix untuk tampilan mobile keyboard (resize event)
+        window.addEventListener('resize', scrollToBottom);
+
+    </script>
+</body>
+</html>
